@@ -1,0 +1,31 @@
+#include <SPI.h>
+
+const int chipSelectPin = 7;    //Pin select
+char SentData = 'A';            //Send data A
+
+void setup() {
+  Serial.begin(9600);     //Baud rate for serial
+  while (!Serial);        //Wait for serial to open
+
+  pinMode(chipSelectPin, OUTPUT);
+  digitalWrite(chipSelectPin, HIGH); 
+  SPI.begin(); 
+
+  SPI.beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE0));    //Configure transmission mode
+  Serial.println("Starting transmission");
+}
+
+void loop() {
+  digitalWrite(chipSelectPin, LOW);         //Select slave
+
+  byte response = SPI.transfer(SentData);   //Transfer the data and send at the same time
+
+  digitalWrite(chipSelectPin, HIGH);        //Deselect slave
+
+  Serial.print("Sent: ");
+  Serial.print(SentData);
+  Serial.print(" | Received Response: ");  //Print data to serial
+  Serial.println((char)response); 
+
+  delay(1000);
+}

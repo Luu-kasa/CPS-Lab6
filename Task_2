@@ -1,0 +1,41 @@
+#include <avr/io.h>                         
+#include <util/delay.h>         //Include libraries
+#define F_CPU 16000000UL                    
+
+void SPI_MasterInit(void) {                
+    DDRB |= (1 << PB3) | (1 << PB5) | (1 << PB2); // Set MOSI, SCK and SS as output 
+    DDRB &= ~(1 << PB4);                    // Set MISO pin as input
+    PORTB |= (1 << PB2);                    // Set the SS high
+
+    SPCR = (1 << SPE)   |                   //Enable SPI
+           (1 << MSTR)  |                   //Set as master
+           (1 << CPOL)  |                   //Clock polarity 1
+           (1 << CPHA)  |                   //Clock phase on falling edge
+           (1 << SPR0);                     //Prescaler to F_CPU/16 = 1MHz
+
+    SPSR &= ~(1 << SPI2X);                  // Clear the SPI2X bit (make sure it's normal speed)
+
+uint8_t SPI_MasterTransmit(uint8_t data) {  
+    SPDR = data;                           
+
+    while (!(SPSR & (1 << SPIF))) {         // Loop continuously while checking if the SPI Interrupt Flag (SPIF) is NOT set
+    }                                      
+    return SPDR;                            // Return the received data 
+}
+
+int main(void) {                            
+    SPI_MasterInit();                       
+
+    uint8_t tx = 0x00;                      // Define tx
+    uint8_t rx = 0x00;                      // Define rx
+
+    while (1) {                             
+
+        PORTB &= ~(1 << PB2);               // Pull SS low to start communication
+        rx = SPI_MasterTransmit(tx);        // Transmit the tx and capture the rx
+        PORTB |= (1 << PB2);                // Pull SS high to end communicaiton
+        tx++;                               // Increase the tx by one
+
+        _delay_ms(500);                     
+    }                                       
+}        
